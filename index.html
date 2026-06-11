@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balance — show catalogue</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0A0A0F;--surf:#15121F;--surf2:#221A33;--line:#2C2440;
+    --txt:#F5F2FA;--mut:#9A92AE;--gold:#FFC24B;--pink:#FF3D8B;--r:18px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,sans-serif;
+    padding-bottom:env(safe-area-inset-bottom);overflow-x:hidden}
+  .glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(60% 40% at 78% -5%,rgba(255,61,139,.22),transparent 70%),
+      radial-gradient(55% 38% at 12% 4%,rgba(255,194,75,.16),transparent 70%)}
+  #app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:0 16px 40px}
+
+  header{padding:18px 0 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .logo{font-family:'Unbounded';font-weight:800;font-size:20px;letter-spacing:.5px}
+  .logo b{color:var(--gold)}
+  .tag{font-size:11px;color:var(--mut);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+  .langs{display:flex;gap:4px;flex-shrink:0}
+  .lang{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--mut);background:var(--surf);
+    border:1px solid var(--line);border-radius:9px;padding:5px 7px;cursor:pointer}
+  .lang.on{color:#0A0A0F;background:var(--gold);border-color:var(--gold)}
+
+  .search{display:flex;align-items:center;gap:10px;background:var(--surf);
+    border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:10px 0 4px}
+  .search input{flex:1;background:none;border:0;outline:0;color:var(--txt);font-size:15px;font-family:inherit}
+  .search input::placeholder{color:var(--mut)}
+
+  .castbar{display:flex;align-items:center;gap:12px;margin:14px 0 2px;cursor:pointer;
+    background:linear-gradient(100deg,rgba(255,61,139,.16),rgba(255,194,75,.12));
+    border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;transition:transform .15s}
+  .castbar:active{transform:scale(.99)}
+  .castbar .ic{font-size:22px}
+  .castbar .ttl{font-weight:600;font-size:14px}
+  .castbar .sub{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.35}
+  .castbar .arr{margin-left:auto;color:var(--gold);font-size:20px}
+
+  .h2{font-family:'Unbounded';font-weight:600;font-size:16px;margin:22px 0 12px;letter-spacing:.3px}
+
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .cat{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:1.5;
+    border:1px solid var(--line);cursor:pointer;transition:transform .15s}
+  .cat:active{transform:scale(.97)}
+  .cat img,.cat .imgfb{width:100%;height:100%;object-fit:cover;opacity:.55}
+  .cat .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+    padding:14px;background:linear-gradient(to top,rgba(10,10,15,.92),transparent 75%)}
+  .cat .ttl{font-family:'Unbounded';font-weight:600;font-size:15px}
+  .cat .cnt{font-size:11px;color:var(--mut);margin-top:2px}
+  .cat.full{grid-column:1/-1;aspect-ratio:2.6}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+    overflow:hidden;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
+  .card:active{transform:scale(.97)}
+  .card:hover{border-color:var(--pink);box-shadow:0 0 0 1px rgba(255,61,139,.3),0 8px 30px rgba(255,61,139,.12)}
+  .card .ph{aspect-ratio:1;background:var(--surf2);position:relative;overflow:hidden}
+  .card .ph img{width:100%;height:100%;object-fit:cover}
+  .card .meta{padding:11px 12px 13px}
+  .card .nm{font-weight:600;font-size:14px;line-height:1.25}
+  .card .yr{font-size:11px;color:var(--mut);margin-top:3px;text-transform:uppercase;letter-spacing:.8px}
+  .badge{position:absolute;top:8px;left:8px;font-size:9px;letter-spacing:1px;text-transform:uppercase;
+    background:rgba(10,10,15,.72);backdrop-filter:blur(4px);color:var(--gold);
+    padding:4px 8px;border-radius:20px;border:1px solid rgba(255,194,75,.3)}
+
+  .imgfb{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+    background:linear-gradient(135deg,var(--surf2),#1a1426)}
+  .imgfb b{font-family:'Unbounded';font-size:24px;color:var(--gold);opacity:.5;font-weight:800}
+  .gimg.imgfb{flex:0 0 84%;aspect-ratio:4/3;border-radius:16px;border:1px solid var(--line)}
+
+  .gallery{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;
+    margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+  .gallery::-webkit-scrollbar{display:none}
+  .gimg{flex:0 0 84%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;
+    scroll-snap-align:center;cursor:zoom-in;border:1px solid var(--line);background:var(--surf2)}
+  .dots{display:flex;gap:6px;justify-content:center;margin:10px 0 0}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .2s,width .2s}
+  .dot.on{background:var(--gold);width:18px}
+
+  .pill{display:inline-block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:#0A0A0F;background:var(--gold);padding:4px 10px;border-radius:20px;font-weight:600}
+  .dt-ttl{font-family:'Unbounded';font-weight:800;font-size:25px;line-height:1.1;margin:12px 0 0}
+  .specline{color:var(--gold);font-size:13px;margin:12px 2px 0;line-height:1.5}
+  .block{margin:20px 0 0}
+  .block .bt{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+  .tl{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+  .tl:last-child{border-bottom:0}
+  .tl .tm{font-weight:600;font-size:13px;color:var(--gold);min-width:96px;font-variant-numeric:tabular-nums}
+  .tl .ev{font-size:14px}
+
+  .actions{display:flex;gap:10px;margin:22px 0 0}
+  .btn{flex:1;border:0;border-radius:14px;padding:15px;font-family:'Inter';font-weight:600;
+    font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn.wa{background:#25D366;color:#06310f}
+  .btn.tg{background:var(--surf);color:var(--txt);border:1px solid var(--line)}
+  .btn:active{transform:scale(.98)}
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--mut);background:none;border:0;
+    font-family:inherit;font-size:14px;cursor:pointer;padding:14px 0 4px}
+  .empty{color:var(--mut);text-align:center;padding:40px 0;font-size:14px}
+  footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--mut);font-size:12px;text-align:center;line-height:1.7}
+  .flink{color:var(--gold);cursor:pointer}
+
+  .lb{position:fixed;inset:0;z-index:60;background:rgba(5,5,9,.96);display:none;
+    align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+  .lb.on{display:flex}
+  .lb img{max-width:100%;max-height:100%;border-radius:12px}
+
+  /* casting form */
+  .castintro{color:var(--mut);font-size:14px;line-height:1.6;margin:6px 2px 18px}
+  .field{margin:0 0 14px}
+  .field label{display:block;font-size:12px;color:var(--mut);margin-bottom:6px;letter-spacing:.3px}
+  .field label .req{color:var(--pink)}
+  .field input,.field select,.field textarea{width:100%;background:var(--surf);border:1px solid var(--line);
+    border-radius:12px;padding:13px 14px;color:var(--txt);font-size:15px;font-family:inherit;outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+  .field textarea{min-height:92px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .formerr{color:var(--pink);font-size:13px;margin:4px 2px 12px;display:none}
+  .formerr.on{display:block}
+
+  /* modal sheet (окно) */
+  .sheet{position:fixed;inset:0;z-index:55;display:none}
+  .sheet.on{display:block}
+  .sheet .ov{position:absolute;inset:0;background:rgba(5,5,9,.6);backdrop-filter:blur(2px)}
+  .sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;
+    background:var(--bg);border-top-left-radius:22px;border-top-right-radius:22px;
+    border-top:1px solid var(--line);padding:8px 16px calc(24px + env(safe-area-inset-bottom));
+    max-width:680px;margin:0 auto}
+  .grip{width:40px;height:4px;background:var(--line);border-radius:4px;margin:8px auto 6px}
+  .sheet .x{position:sticky;top:0;float:right;background:var(--surf);border:1px solid var(--line);
+    color:var(--mut);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div id="app"></div>
+<div class="lb" id="lb" onclick="this.classList.remove('on')"><img id="lbimg" src="" alt=""></div>
+<div class="sheet" id="sheet"><div class="ov" onclick="closeCast()"></div>
+  <div class="panel"><div class="grip"></div><div id="sheetbody"></div></div></div>
+
+<script>
+const U="https://balancestage.com/wp-content/uploads/";
+const g=a=>a.map(p=>U+p);
+
+/* ——— shows: galleries & specs from balancestage.com ——— */
+const SHOWS={
+ "apocalypse":{n:"Apocalypse",type:"liveMusicDance",
+   spec:{en:"10 musicians · 20 dancers · décor · live music + party",tr:"10 müzisyen · 20 dansçı · dekor · canlı müzik + parti",ru:"10 музыкантов · 20 танцоров · декорации · живая музыка + party",uk:"10 музикантів · 20 танцюристів · декорації · жива музика + party"},
+   gallery:g(["2023/09/DSC00391-370x227.jpg","2023/09/DSC00300-scaled.jpg","2023/09/DSC00322-scaled.jpg","2023/09/DSC06987-768x1154.jpg","2023/09/DSC00485-666x400.jpg","2023/09/DSC07032-248x370.jpg","2023/09/DSC07350-scaled.jpg"])},
+ "isdancebul":{n:"Isdancebul Project",type:"danceShow",
+   gallery:g(["2023/09/DSC03109-370x219.jpg","2023/09/DSC02931-scaled.jpg","2023/09/DSC03081-scaled.jpg","2023/09/DSC03209-768x1007.jpg","2023/09/DSC02950-711x400.jpg","2023/09/DSC03177-370x227.jpg","2023/09/DSC02992-scaled.jpg"])},
+ "abi-hayat":{n:"Ab-ı Hayat",type:"danceShow",
+   gallery:g(["2023/09/DSC03109-370x219.jpg","2023/09/DSC03089-scaled.jpg","2023/09/DSC03141-scaled.jpg","2023/09/DSC03209-768x1007.jpg","2023/09/DSC03081-606x400.jpg","2023/09/DSC02934-370x208.jpg","2023/09/DSC03149-scaled.jpg"])},
+ "wonder-adventure":{n:"Wonder Adventure",type:"danceShow",
+   gallery:g(["2023/09/photo_5305497784658543265_y-370x208.jpg","2023/09/photo_5305497784658543264_y.jpg","2023/09/photo_5305497784658543266_y.jpg","2023/09/photo_5305497784658543265_y-768x432.jpg","2023/09/photo_5305497784658543271_y-533x400.jpg","2023/09/Wonder-Adventure-3-370x247.jpg"])},
+ "colombia-rumbera":{n:"Colombia Rumbera",type:"danceParty",
+   gallery:g(["2023/09/DSC01057-370x217.jpg","2023/09/DSC00802-scaled.jpg","2023/09/DSC01237-scaled.jpg","2023/09/DSC02209-768x1141.jpg","2023/09/DSC00716-1-711x400.jpg","2023/09/DSC02424-370x238.jpg","2023/09/DSC02498-scaled.jpg"])},
+ "flos-ferro":{n:"Flos Ferro",type:"danceShow",
+   gallery:g(["2023/09/PIC3-370x208.jpg","2023/09/photo_5305497784658543263_y.jpg","2023/09/The-Future-1.jpg","2023/09/The-Future-7-768x511.jpg","2023/09/photo_5305497784658543272_y-711x400.jpg","2023/09/PIC1-370x208.jpg","2023/09/photo_5305497784658543267_y.jpg"])},
+ "belly-dance":{n:"Belly Dance Performance",type:"danceShow",
+   gallery:g(["2023/10/Belly_new.jpg","2023/09/%D0%B1%D0%B0%D0%BB%D0%B8%D0%B4%D0%B5%D0%BD%D1%81.jpg"])},
+
+ "4th-avenue":{n:"4th Avenue",type:"vocalShow",
+   gallery:g(["2023/12/IMG_9027-370x278.jpg","2023/12/IMG_9021-scaled.jpg","2023/12/IMG_9054-768x1024.jpg","2023/12/IMG_9116-533x400.jpg","2023/12/IMG_9036-370x278.jpg","2023/09/IMG_9046-scaled.jpg"])},
+ "retro":{n:"Retro Wave",type:"musicDance",
+   gallery:g(["2023/09/DSC1339-370x247.jpg","2023/09/DSC1132-scaled.jpg","2023/09/DSC1201-scaled.jpg","2023/09/DSC1088-768x1152.jpg","2023/09/DSC5022-600x400.jpg","2023/09/DSC1068-247x370.jpg","2023/09/DSC03993-scaled.jpg"])},
+ "dj":{n:"DJ Set",type:"djSet",
+   gallery:g(["2023/09/WhatsApp-Image-2023-09-26-at-16.46.21-1-318x370.jpeg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.20-3.jpeg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.20-2.jpeg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.20-1-768x1009.jpeg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.21-300x400.jpeg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.20-4-370x351.jpeg"])},
+ "rnb":{n:"Chillax R'n'B",type:"liveMusicPartyDance",
+   gallery:g(["2023/09/DSC07162-370x208.jpg","2023/09/DSC06754-scaled.jpg","2023/09/DSC06852-scaled.jpg","2023/09/DSC07793-768x1153.jpg","2023/09/DSC07378-711x400.jpg","2023/09/DSC07317-227x370.jpg","2023/09/DSC08050-scaled.jpg"])},
+ "sax":{n:"Sax",type:"liveMusic",
+   gallery:g(["2023/09/pexels-cottonbro-studio-9419405-370x247.jpg","2023/09/pexels-cottonbro-studio-5650950-scaled.jpg","2023/09/pexels-los-muertos-crew-7586587-scaled.jpg","2023/09/WhatsApp-Image-2023-09-26-at-16.46.32.jpeg","2023/09/pexels-cottonbro-studio-9418567-600x400.jpg","2023/09/pexels-stefanella-15318304-283x370.jpg"])},
+ "soulfire":{n:"Soul Fire",type:"musicShow",
+   gallery:g(["2023/09/Soul-Fire-4-1-370x278.jpg","2023/09/Soul-Fire-3-1.jpg","2023/09/Soul-Fire-1-2.jpg","2023/09/Soul-Fire-3-768x576.jpg","2023/09/Soul-Fire-1-2-533x400.jpg","2023/09/Soul-Fire-4-1.jpg"])},
+ "latin-band":{n:"Latin Band",type:"liveMusic",
+   gallery:g(["2023/09/DSC01057-scaled.jpg","2023/09/%D0%BB%D0%B0%D1%82%D0%B8%D0%BD%D0%B1%D0%B5%D0%BD%D0%B4.jpg"])},
+ "wonderband":{n:"Wonderband",type:"musicShow",
+   gallery:g(["2023/09/DSC00806-min-1-370x208.jpg","2023/09/DSC00528-scaled.jpg","2023/09/DSC00973-min-1-scaled.jpg","2023/09/DSC00771-min-1-711x400.jpg","2023/09/DSC00718-min-370x227.jpg","2023/09/DSC00707-min-1-scaled.jpg"])},
+
+ "starlight":{n:"Starlight Party",type:"partyConcept",
+   spec:{en:"7 RGB lasers · 4 flame machines · 4 CO2 · DJ, MC, sax, violin, percussion, vocal, GoGo, dancers",tr:"7 RGB lazer · 4 alev makinesi · 4 CO2 · DJ, MC, saksofon, keman, perküsyon, vokal, GoGo, dansçılar",ru:"7 RGB-лазеров · 4 flame-машины · 4 CO2 · DJ, MC, сакс, скрипка, перкуссия, вокал, GoGo, танцоры",uk:"7 RGB-лазерів · 4 flame-машини · 4 CO2 · DJ, MC, сакс, скрипка, перкусія, вокал, GoGo, танцюристи"},
+   gallery:g(["2023/09/DSC08484-370x208.jpg","2023/09/DSC07583-scaled.jpg","2023/09/DSC07896-scaled.jpg","2023/09/DSC08590-768x1141.jpg","2023/09/DSC08623-651x400.jpg","2023/09/DSC09097-247x370.jpg","2023/09/DSC07610-scaled.jpg"])},
+
+ "ethiopian":{n:"Ethiopian Acrobats",type:"acrobaticShow",
+   gallery:g(["2023/09/DSC4017-370x247.jpg","2023/09/DSC3649-scaled.jpg","2023/09/DSC_0698.jpg","2023/09/DSC3965-768x1152.jpg","2023/09/DSC_0348-490x400.jpg","2023/09/DSC3699-247x370.jpg","2023/09/DSC_0559.jpg"])},
+ "mongolian":{n:"Mongolian Circus",type:"circusShow",
+   gallery:g(["2023/09/DSC08791-370x208.jpg","2023/09/DSC08746-scaled.jpg","2023/09/DSC08981-scaled.jpg","2023/09/DSC08772-768x1213.jpg","2023/09/DSC08830-711x400.jpg","2023/09/DSC09671-248x370.jpg","2023/09/DSC09577-scaled.jpg"])},
+ "kenya":{n:"Kenya Acrobatic",type:"acrobaticShow",
+   gallery:g(["2023/09/DSC1973-370x305.jpg","2023/09/DSC1839-scaled.jpg","2023/09/DSC2481-scaled.jpg","2023/09/DSC_0332-Edit-768x1150.jpg","2023/09/DSC2160_-600x400.jpg","2023/09/DSC2601-247x370.jpg","2023/09/DSC2474-scaled.jpg"])},
+ "acro-africa":{n:"Acro Africa",type:"acrobaticShow",
+   gallery:g(["2023/09/DSC00806-min-1-370x208.jpg","2023/09/DSC00528-scaled.jpg","2023/09/DSC00973-min-1-scaled.jpg","2023/09/DSC00563-1-768x1104.jpg","2023/09/DSC00771-min-1-711x400.jpg","2023/09/DSC00718-min-370x227.jpg"])},
+
+ "kids":{n:"Kids Show",type:"kidsShow",
+   gallery:g(["2023/09/DSC1088-scaled.jpg"])},
+};
+
+const CATS={
+ dance:{slugs:["apocalypse","isdancebul","abi-hayat","wonder-adventure","colombia-rumbera","flos-ferro","belly-dance"]},
+ music:{slugs:["4th-avenue","retro","dj","rnb","sax","soulfire","latin-band","wonderband"]},
+ party:{slugs:["starlight","retro","rnb","apocalypse","latin-band"]},
+ acrobatics:{slugs:["ethiopian","mongolian","kenya","acro-africa"]},
+ kids:{slugs:["kids"]},
+};
+
+/* ——— i18n ——— */
+const LANGS=["en","tr","ru","uk"];
+const CATT={
+ dance:{en:"Dance Shows",tr:"Dans Gösterileri",ru:"Танцевальные шоу",uk:"Танцювальні шоу"},
+ music:{en:"Live Music",tr:"Canlı Müzik",ru:"Живая музыка",uk:"Жива музика"},
+ party:{en:"Parties",tr:"Partiler",ru:"Вечеринки",uk:"Вечірки"},
+ acrobatics:{en:"Acrobatics & Circus",tr:"Akrobasi & Sirk",ru:"Акробатика и цирк",uk:"Акробатика і цирк"},
+ kids:{en:"Kids Shows",tr:"Çocuk Gösterileri",ru:"Детские шоу",uk:"Дитячі шоу"},
+};
+const TYPET={
+ danceShow:{en:"Dance show",tr:"Dans gösterisi",ru:"Танцевальное шоу",uk:"Танцювальне шоу"},
+ danceParty:{en:"Dance show + Party",tr:"Dans gösterisi + Parti",ru:"Танцевальное шоу + Party",uk:"Танцювальне шоу + Party"},
+ liveMusicDance:{en:"Live Music & Dance",tr:"Canlı Müzik & Dans",ru:"Живая музыка и танцы",uk:"Жива музика і танці"},
+ vocalShow:{en:"Vocal show",tr:"Vokal gösteri",ru:"Вокальное шоу",uk:"Вокальне шоу"},
+ musicDance:{en:"Music / Dance",tr:"Müzik / Dans",ru:"Музыка / Танцы",uk:"Музика / Танці"},
+ djSet:{en:"DJ set",tr:"DJ seti",ru:"DJ-сет",uk:"DJ-сет"},
+ liveMusicPartyDance:{en:"Live Music · Party · Dance",tr:"Canlı Müzik · Parti · Dans",ru:"Живая музыка · Party · Dance",uk:"Жива музика · Party · Dance"},
+ liveMusic:{en:"Live music",tr:"Canlı müzik",ru:"Живая музыка",uk:"Жива музика"},
+ musicShow:{en:"Music show",tr:"Müzik gösterisi",ru:"Музыкальное шоу",uk:"Музичне шоу"},
+ partyConcept:{en:"Party concept",tr:"Parti konsepti",ru:"Party-концепт",uk:"Party-концепт"},
+ acrobaticShow:{en:"Acrobatic show",tr:"Akrobasi gösterisi",ru:"Акробатическое шоу",uk:"Акробатичне шоу"},
+ circusShow:{en:"Circus show",tr:"Sirk gösterisi",ru:"Цирковое шоу",uk:"Циркове шоу"},
+ kidsShow:{en:"Kids show",tr:"Çocuk gösterisi",ru:"Детское шоу",uk:"Дитяче шоу"},
+};
+const PROG=[
+ ["20:30 – 21:15",{en:"Welcome show — vocal & dance",tr:"Karşılama gösterisi — vokal & dans",ru:"Welcome Show — вокал и танцы",uk:"Welcome Show — вокал і танці"}],
+ ["21:30 – 22:10",{en:"Dance show with orchestra",tr:"Orkestra ile dans gösterisi",ru:"Шоу с оркестром",uk:"Шоу з оркестром"}],
+ ["22:10 – 22:40",{en:"Live music",tr:"Canlı müzik",ru:"Живая музыка",uk:"Жива музика"}],
+ ["22:40 – 00:00",{en:"DJ & MC · Party",tr:"DJ & MC · Parti",ru:"DJ & MC · Party",uk:"DJ & MC · Party"}],
+];
+const DISC=[
+ ["dancer",{en:"Dancer",tr:"Dansçı",ru:"Танцор",uk:"Танцюрист"}],
+ ["acrobat",{en:"Acrobat / Circus",tr:"Akrobat / Sirk",ru:"Акробат / цирк",uk:"Акробат / цирк"}],
+ ["musician",{en:"Musician",tr:"Müzisyen",ru:"Музыкант",uk:"Музикант"}],
+ ["vocalist",{en:"Vocalist",tr:"Vokalist",ru:"Вокалист",uk:"Вокаліст"}],
+ ["dj",{en:"DJ",tr:"DJ",ru:"DJ",uk:"DJ"}],
+ ["mc",{en:"MC / Host",tr:"MC / Sunucu",ru:"MC / ведущий",uk:"MC / ведучий"}],
+ ["gogo",{en:"GoGo",tr:"GoGo",ru:"GoGo",uk:"GoGo"}],
+ ["other",{en:"Other",tr:"Diğer",ru:"Другое",uk:"Інше"}],
+];
+const T={
+ tagline:{en:"Stage & Party · Fethiye",tr:"Stage & Party · Fethiye",ru:"Stage & Party · Фетхие",uk:"Stage & Party · Фетхіє"},
+ chooseCat:{en:"Choose a category",tr:"Bir kategori seçin",ru:"Выберите категорию",uk:"Оберіть категорію"},
+ allCats:{en:"All categories",tr:"Tüm kategoriler",ru:"Все категории",uk:"Усі категорії"},
+ searchPh:{en:"Search shows…",tr:"Gösteri ara…",ru:"Поиск шоу…",uk:"Пошук шоу…"},
+ found:{en:"Found",tr:"Bulundu",ru:"Найдено",uk:"Знайдено"},
+ nothing:{en:"Nothing found for",tr:"Sonuç yok:",ru:"Ничего не нашлось по запросу",uk:"Нічого не знайдено за запитом"},
+ shows:{en:"shows",tr:"gösteri",ru:"шоу",uk:"шоу"},
+ photos:{en:"photos",tr:"foto",ru:"фото",uk:"фото"},
+ program:{en:"Evening programme",tr:"Akşam programı",ru:"Программа вечера",uk:"Програма вечора"},
+ waBtn:{en:"Request via WhatsApp",tr:"WhatsApp'tan iste",ru:"Заявка в WhatsApp",uk:"Заявка у WhatsApp"},
+ inquiry:{
+   en:n=>`Hello! I'm interested in the "${n}" show from the Balance catalogue. Could you share dates and pricing?`,
+   tr:n=>`Merhaba! Balance kataloğundaki "${n}" gösterisiyle ilgileniyorum. Tarih ve fiyat bilgisi alabilir miyim?`,
+   ru:n=>`Здравствуйте! Интересует шоу «${n}» из каталога Balance. Подскажите по датам и стоимости.`,
+   uk:n=>`Вітаю! Цікавить шоу «${n}» з каталогу Balance. Підкажіть щодо дат і вартості.`},
+ shareText:{en:n=>`"${n}" show — Balance catalogue`,tr:n=>`"${n}" gösterisi — Balance kataloğu`,ru:n=>`Шоу «${n}» — каталог Balance`,uk:n=>`Шоу «${n}» — каталог Balance`},
+ foot:{en:"Telegram Mini App prototype · photos & data from balancestage.com",tr:"Telegram Mini App prototipi · fotoğraf ve veriler balancestage.com",ru:"Прототип Telegram Mini App · фото и данные с balancestage.com",uk:"Прототип Telegram Mini App · фото та дані з balancestage.com"},
+ footCast:{en:"Artist casting",tr:"Sanatçı kadrosu",ru:"Кастинг артистов",uk:"Кастинг артистів"},
+ /* casting */
+ castCta:{en:"Join the cast · 2024",tr:"2024 kadrosuna katıl",ru:"Кастинг артистов · 2024",uk:"Кастинг артистів · 2024"},
+ castSub:{en:"We're hiring artists & groups for the 2024 season in Fethiye",tr:"2024 sezonu için Fethiye'de sanatçı ve gruplar arıyoruz",ru:"Набираем артистов и коллективы на сезон 2024 в Фетхие",uk:"Набираємо артистів і колективи на сезон 2024 у Фетхіє"},
+ castTitle:{en:"Artist application",tr:"Sanatçı başvurusu",ru:"Анкета артиста",uk:"Анкета артиста"},
+ castIntro:{en:"Fill in the form — we'll get in touch about castings and bookings for the new season.",tr:"Formu doldurun — yeni sezon castingleri ve işler için sizinle iletişime geçeceğiz.",ru:"Заполните анкету — мы свяжемся с вами по кастингам и ангажементам на новый сезон.",uk:"Заповніть анкету — ми зв'яжемося щодо кастингів та ангажементів на новий сезон."},
+ fName:{en:"Full name",tr:"Ad soyad",ru:"Имя и фамилия",uk:"Ім'я та прізвище"},
+ fNameP:{en:"Name and surname",tr:"Ad ve soyad",ru:"Например, Иван Петров",uk:"Наприклад, Іван Петренко"},
+ fDisc:{en:"Discipline",tr:"Disiplin",ru:"Направление",uk:"Напрям"},
+ fCountry:{en:"Country / City",tr:"Ülke / Şehir",ru:"Страна / город",uk:"Країна / місто"},
+ fCountryP:{en:"e.g. Turkey, Antalya",tr:"örn. Türkiye, Antalya",ru:"напр. Турция, Анталья",uk:"напр. Туреччина, Анталія"},
+ fAge:{en:"Age",tr:"Yaş",ru:"Возраст",uk:"Вік"},
+ fExp:{en:"Experience, years",tr:"Deneyim, yıl",ru:"Опыт, лет",uk:"Досвід, років"},
+ fContact:{en:"Phone / WhatsApp",tr:"Telefon / WhatsApp",ru:"Телефон / WhatsApp",uk:"Телефон / WhatsApp"},
+ fEmail:{en:"Email (optional)",tr:"E-posta (isteğe bağlı)",ru:"Email (необязательно)",uk:"Email (необов'язково)"},
+ fLink:{en:"Showreel / Instagram",tr:"Showreel / Instagram",ru:"Шоурил / Instagram",uk:"Шоурил / Instagram"},
+ fLinkP:{en:"link to a video or profile",tr:"video veya profil bağlantısı",ru:"ссылка на видео или профиль",uk:"посилання на відео або профіль"},
+ fAbout:{en:"About you",tr:"Kendiniz hakkında",ru:"О себе",uk:"Про себе"},
+ fAboutP:{en:"Briefly: your acts, troupe, availability…",tr:"Kısaca: gösterileriniz, ekibiniz, müsaitlik…",ru:"Кратко: ваши номера, коллектив, доступность…",uk:"Стисло: ваші номери, колектив, доступність…"},
+ send:{en:"Send application",tr:"Başvuruyu gönder",ru:"Отправить анкету",uk:"Надіслати анкету"},
+ sendHint:{en:"The application opens in WhatsApp, ready to send.",tr:"Başvuru, göndermeye hazır şekilde WhatsApp'ta açılır.",ru:"Анкета откроется в WhatsApp готовой к отправке.",uk:"Анкета відкриється у WhatsApp готовою до надсилання."},
+ valErr:{en:"Please fill in your name and contact.",tr:"Lütfen ad ve iletişim bilgisi girin.",ru:"Укажите, пожалуйста, имя и контакт.",uk:"Вкажіть, будь ласка, ім'я та контакт."},
+ appHead:{en:"Artist application — Balance",tr:"Sanatçı başvurusu — Balance",ru:"Анкета артиста — Balance",uk:"Анкета артиста — Balance"},
+};
+
+/* ——— state ——— */
+const tg=window.Telegram?.WebApp;
+const e=encodeURIComponent;
+const eu=s=>encodeURIComponent(s).replace(/'/g,"%27");
+let lang=(()=>{const c=(tg?.initDataUnsafe?.user?.language_code||"en").slice(0,2);
+  return LANGS.includes(c)?c:"en";})();
+let view={name:"home"};
+const PHONE="905073782302";
+const app=document.getElementById("app");
+const t=(k,arg)=>{const v=T[k]?.[lang];return typeof v==="function"?v(arg):v;};
+
+function cover(s){return SHOWS[s].gallery[0];}
+function fb(el){el.onerror=null;const i=el.dataset.init||"BS";
+  el.outerHTML='<span class="'+(el.className?el.className+' ':'')+'imgfb"><b>'+i+'</b></span>';}
+function imgTag(src,label,cls){
+  const init=(label||"BS").replace(/[^A-Za-zА-Яа-яİıÇçĞğŞşÖöÜü]/g,"").slice(0,2).toUpperCase()||"BS";
+  return `<img class="${cls||''}" src="${src}" alt="" loading="lazy" data-init="${init}" onerror="fb(this)">`;
+}
+function catOf(s){for(const k in CATS)if(CATS[k].slugs.includes(s))return k;return"dance";}
+
+function header(){
+  const pills=LANGS.map(l=>`<button class="lang ${l===lang?'on':''}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join("");
+  return `<header><div><div class="logo">BALANCE<b>.</b></div>
+    <div class="tag">${t('tagline')}</div></div>
+    <div class="langs">${pills}</div></header>`;
+}
+function searchBar(q){return `<div class="search">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A92AE" stroke-width="2">
+  <circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+  <input id="q" placeholder="${t('searchPh')}" value="${q||''}"></div>`;}
+function bindSearch(){const i=document.getElementById("q");
+  if(i){i.oninput=ev=>renderHome(ev.target.value);
+    if(i.value){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}}
+
+function castBar(){return `<div class="castbar" onclick="go('cast')">
+  <div class="ic">🎭</div>
+  <div><div class="ttl">${t('castCta')}</div><div class="sub">${t('castSub')}</div></div>
+  <div class="arr">›</div></div>`;}
+
+function cardHTML(slug,cat){const s=SHOWS[slug];
+  return `<div class="card" onclick="go('show','${slug}','${cat}')">
+    <div class="ph"><span class="badge">${TYPET[s.type][lang]}</span>${imgTag(cover(slug),s.n)}</div>
+    <div class="meta"><div class="nm">${s.n}</div>
+    <div class="yr">2024 · ${s.gallery.length} ${t('photos')}</div></div></div>`;}
+
+function renderHome(q){
+  if(q){
+    const hits=Object.keys(SHOWS).filter(k=>SHOWS[k].n.toLowerCase().includes(q.toLowerCase()));
+    app.innerHTML=header()+searchBar(q)+`<div class="h2">${t('found')}: ${hits.length}</div>`+
+      (hits.length?`<div class="grid">`+hits.map(k=>cardHTML(k,catOf(k))).join("")+`</div>`
+       :`<div class="empty">${t('nothing')} «${q}»</div>`);
+    bindSearch();return;
+  }
+  const tiles=Object.entries(CATS).map(([k,c],i)=>`
+    <div class="cat ${i===0?'full':''}" onclick="go('cat','${k}')">
+      ${imgTag(cover(c.slugs[0]),CATT[k][lang])}
+      <div class="ov"><div class="ttl">${CATT[k][lang]}</div>
+        <div class="cnt">${c.slugs.length} ${t('shows')}</div></div></div>`).join("");
+  app.innerHTML=header()+searchBar("")+castBar()+
+    `<div class="h2">${t('chooseCat')}</div><div class="cats">${tiles}</div>`+foot();
+  bindSearch();
+}
+
+function renderCat(k){const c=CATS[k];
+  app.innerHTML=`<button class="back" onclick="go('home')">‹ ${t('allCats')}</button>
+    <div class="h2">${CATT[k][lang]}</div>
+    <div class="grid">`+c.slugs.map(s=>cardHTML(s,k)).join("")+`</div>`+foot();
+}
+
+function renderShow(slug,cat){const s=SHOWS[slug];
+  const waMsg=eu(t('inquiry',s.n));
+  const gal=s.gallery.map(src=>imgTag(src,s.n,"gimg").replace("<img ",`<img onclick="lightbox('${src}')" `)).join("");
+  const dots=s.gallery.length>1?`<div class="dots" id="dots">`+s.gallery.map((_,i)=>`<div class="dot ${i?'':'on'}"></div>`).join("")+`</div>`:"";
+  const program=PROG.map(([tm,ev])=>`<div class="tl"><div class="tm">${tm}</div><div class="ev">${ev[lang]}</div></div>`).join("");
+  app.innerHTML=`<button class="back" onclick="go('cat','${cat}')">‹ ${CATT[cat][lang]}</button>
+    <div class="gallery" id="gal">${gal}</div>${dots}
+    <span class="pill" style="margin-top:14px">${TYPET[s.type][lang]}</span>
+    <h1 class="dt-ttl">${s.n}</h1>
+    ${s.spec?`<div class="specline">${s.spec[lang]}</div>`:""}
+    <div class="block"><div class="bt">${t('program')}</div>${program}</div>
+    <div class="actions">
+      <button class="btn wa" onclick="order('${waMsg}')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-2.8.7.8-2.7-.2-.3A8 8 0 1 1 12 20zm4.4-5.6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.4.2-.4.6-1.2.1-.1 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.8.8-1 1.9-.6 3a7.4 7.4 0 0 0 3.3 3.6c1.9 1 2.3.9 2.8.8.5-.1 1.4-.6 1.6-1.2.2-.6.2-1 .1-1.1z"/></svg>
+        ${t('waBtn')}</button>
+      <button class="btn tg" onclick="share('${eu(s.n)}')">Telegram</button>
+    </div>`+foot();
+  const galEl=document.getElementById("gal");
+  if(galEl&&s.gallery.length>1){galEl.addEventListener("scroll",()=>{
+    const i=Math.round(galEl.scrollLeft/(galEl.scrollWidth/s.gallery.length));
+    document.querySelectorAll("#dots .dot").forEach((d,j)=>d.classList.toggle("on",j===i));
+  },{passive:true});}
+  tg?.MainButton?.setText(t('waBtn'));tg?.MainButton?.show();
+  tg?.MainButton?.offClick?.();tg?.MainButton?.onClick(()=>order(waMsg));
+}
+
+/* ——— casting form (page + modal share one builder) ——— */
+function castForm(p){
+  const opts=DISC.map(([k,v])=>`<option value="${v[lang]}">${v[lang]}</option>`).join("");
+  return `<p class="castintro">${t('castIntro')}</p>
+    <div class="formerr" id="${p}err">${t('valErr')}</div>
+    <div class="field"><label>${t('fName')} <span class="req">*</span></label>
+      <input id="${p}name" placeholder="${t('fNameP')}"></div>
+    <div class="field"><label>${t('fDisc')}</label><select id="${p}disc">${opts}</select></div>
+    <div class="row2">
+      <div class="field"><label>${t('fCountry')}</label><input id="${p}country" placeholder="${t('fCountryP')}"></div>
+      <div class="field"><label>${t('fAge')}</label><input id="${p}age" inputmode="numeric"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>${t('fExp')}</label><input id="${p}exp" inputmode="numeric"></div>
+      <div class="field"><label>${t('fContact')} <span class="req">*</span></label><input id="${p}contact" placeholder="+90 …"></div>
+    </div>
+    <div class="field"><label>${t('fEmail')}</label><input id="${p}email" type="email"></div>
+    <div class="field"><label>${t('fLink')}</label><input id="${p}link" placeholder="${t('fLinkP')}"></div>
+    <div class="field"><label>${t('fAbout')}</label><textarea id="${p}about" placeholder="${t('fAboutP')}"></textarea></div>
+    <button class="btn wa" style="width:100%" onclick="submitCast('${p}')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2z"/></svg>
+      ${t('send')}</button>
+    <p class="castintro" style="text-align:center;margin:12px 2px 0;font-size:12px">${t('sendHint')}</p>`;
+}
+function renderCast(){
+  app.innerHTML=`<button class="back" onclick="go('home')">‹ ${t('allCats')}</button>
+    <h1 class="dt-ttl" style="margin-top:6px">${t('castTitle')}</h1>${castForm('p_')}`+foot();
+}
+function openCast(){document.getElementById("sheetbody").innerHTML=
+  `<button class="x" onclick="closeCast()">✕</button>
+   <h1 class="dt-ttl" style="margin:6px 0 0">${t('castTitle')}</h1>${castForm('m_')}`;
+  document.getElementById("sheet").classList.add("on");hap();}
+function closeCast(){document.getElementById("sheet").classList.remove("on");}
+
+function submitCast(p){
+  const v=id=>(document.getElementById(p+id)?.value||"").trim();
+  const name=v("name"),contact=v("contact");
+  if(!name||!contact){const err=document.getElementById(p+"err");err.classList.add("on");
+    err.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  const L={fName:t('fName'),fDisc:t('fDisc'),fCountry:t('fCountry'),fAge:t('fAge'),
+    fExp:t('fExp'),fContact:t('fContact'),fEmail:t('fEmail'),fLink:t('fLink'),fAbout:t('fAbout')};
+  const lines=[t('appHead'),"",
+    `${L.fName}: ${name}`,
+    `${L.fDisc}: ${v("disc")}`,
+    `${L.fCountry}: ${v("country")}`,
+    `${L.fAge}: ${v("age")}`,
+    `${L.fExp}: ${v("exp")}`,
+    `${L.fContact}: ${contact}`,
+    `${L.fEmail}: ${v("email")}`,
+    `${L.fLink}: ${v("link")}`,
+    `${L.fAbout}: ${v("about")}`];
+  const url=`https://wa.me/${PHONE}?text=`+e(lines.join("\n"));
+  hap();closeCast();tg?tg.openLink(url):window.open(url,"_blank");
+}
+
+function lightbox(src){document.getElementById("lbimg").src=src;document.getElementById("lb").classList.add("on");hap();}
+function order(msg){hap();const url=`https://wa.me/${PHONE}?text=${msg}`;tg?tg.openLink(url):window.open(url,"_blank");}
+function share(name){hap();const url=`https://t.me/share/url?url=https://balancestage.com&text=${e(t('shareText',decodeURIComponent(name)))}`;
+  tg?tg.openTelegramLink(url):window.open(url,"_blank");}
+
+function setLang(l){lang=l;closeCast();render();}
+function go(name,a,b){hap();closeCast();view={name,a,b};
+  if(name==="home")tg?.MainButton?.hide();else if(name!=="show")tg?.MainButton?.hide();
+  render();updateBack();window.scrollTo({top:0,behavior:"instant"});}
+function render(){
+  if(view.name==="home")renderHome();
+  else if(view.name==="cat")renderCat(view.a);
+  else if(view.name==="show")renderShow(view.a,view.b);
+  else if(view.name==="cast")renderCast();
+}
+function updateBack(){if(!tg?.BackButton)return;view.name==="home"?tg.BackButton.hide():tg.BackButton.show();}
+function hap(){try{tg?.HapticFeedback?.impactOccurred("light")}catch(e){}}
+function foot(){return `<footer>${t('foot')}<br>
+  <span class="flink" onclick="openCast()">${t('footCast')}</span> · +90 507 378 23 02 · balancestage2024@gmail.com</footer>`;}
+
+if(tg){tg.ready();tg.expand();tg.setHeaderColor("#0A0A0F");tg.setBackgroundColor("#0A0A0F");
+  tg.BackButton.onClick(()=>{
+    if(view.name==="show")go("cat",view.b);
+    else if(view.name==="cat"||view.name==="cast")go("home");});}
+render();
+</script>
+</body>
+</html>
